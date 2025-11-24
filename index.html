@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>招标代理服务费计算器</title>
+    <!-- 使用 Tailwind CSS 进行快速样式开发 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自定义一些微调样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            background-color: #f3f4f6;
+        }
+        .result-card {
+            transition: all 0.3s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-6 px-4 sm:px-6 lg:px-8">
+
+    <div class="max-w-md w-full bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- 头部 -->
+        <div class="bg-blue-600 px-6 py-4">
+            <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                招标代理服务费计算器
+            </h1>
+            <p class="text-blue-100 text-xs mt-1">依据：计价格[2002]1980号 & 发改价格[2011]534号</p>
+        </div>
+
+        <!-- 输入表单 -->
+        <div class="p-6 space-y-4">
+            
+            <!-- 项目类别 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">项目类别</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="type" value="goods" class="peer sr-only" checked onchange="calculate()">
+                        <div class="rounded-md border border-gray-300 py-2 text-center text-sm font-medium text-gray-600 hover:bg-gray-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-600 transition-all">
+                            货物招标
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="type" value="service" class="peer sr-only" onchange="calculate()">
+                        <div class="rounded-md border border-gray-300 py-2 text-center text-sm font-medium text-gray-600 hover:bg-gray-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-600 transition-all">
+                            服务招标
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="type" value="engineering" class="peer sr-only" onchange="calculate()">
+                        <div class="rounded-md border border-gray-300 py-2 text-center text-sm font-medium text-gray-600 hover:bg-gray-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-600 transition-all">
+                            工程招标
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 中标金额 -->
+            <div>
+                <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">中标金额 (元)</label>
+                <div class="relative rounded-md shadow-sm">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <span class="text-gray-500 sm:text-sm">¥</span>
+                    </div>
+                    <input type="number" id="amount" class="block w-full rounded-md border-gray-300 pl-7 pr-12 py-2 border focus:border-blue-500 focus:ring-blue-500 sm:text-sm transition-colors" placeholder="0.00" oninput="calculate()">
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <span class="text-gray-500 sm:text-sm">元</span>
+                    </div>
+                </div>
+                <p id="amount-hint" class="mt-1 text-xs text-gray-400 text-right h-4"></p>
+            </div>
+
+            <!-- 折扣率 -->
+            <div>
+                <label for="discount" class="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                    <span>折扣率 / 执行比例 (%)</span>
+                    <span class="text-gray-400 font-normal text-xs">默认 100% (即不打折)</span>
+                </label>
+                <div class="relative rounded-md shadow-sm">
+                    <input type="number" id="discount" value="100" class="block w-full rounded-md border-gray-300 px-3 py-2 border focus:border-blue-500 focus:ring-blue-500 sm:text-sm transition-colors" placeholder="100" oninput="calculate()">
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <span class="text-gray-500 sm:text-sm">%</span>
+                    </div>
+                </div>
+                <p class="mt-1 text-xs text-gray-500">提示：如需下浮20%，请填写 80%。</p>
+            </div>
+            
+            <!-- 分割线 -->
+            <div class="border-t border-gray-200 my-4"></div>
+
+            <!-- 结果显示区 -->
+            <div id="result-area" class="hidden fade-in">
+                <div class="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm text-gray-500">标准收费 (折前)</span>
+                        <span id="base-fee" class="text-lg font-medium text-gray-700">¥0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-gray-200">
+                        <span class="text-base font-bold text-gray-800">最终收费 (含折扣)</span>
+                        <span id="final-fee" class="text-2xl font-bold text-blue-600">¥0.00</span>
+                    </div>
+                </div>
+
+                <!-- 详细计算过程折叠面板 -->
+                <div class="border border-gray-200 rounded-md overflow-hidden">
+                    <button onclick="toggleDetails()" class="w-full px-4 py-2 bg-gray-100 text-left text-sm font-medium text-gray-700 flex justify-between items-center hover:bg-gray-200 transition-colors">
+                        <span>查看计算详情 (差额定率累进)</span>
+                        <svg id="arrow-icon" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="details-panel" class="hidden bg-white p-4 text-xs text-gray-600 space-y-1 overflow-x-auto">
+                        <!-- JS 动态生成 -->
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="pb-1">区间 (万元)</th>
+                                    <th class="pb-1">费率</th>
+                                    <th class="pb-1 text-right">金额 (元)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="details-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 初始提示 -->
+            <div id="empty-state" class="text-center py-6 text-gray-400 text-sm">
+                请输入中标金额开始计算
+            </div>
+
+            <!-- 反馈邮箱 -->
+            <div class="mt-6 pt-4 border-t border-gray-100 text-center text-xs text-gray-400">
+                如有建议或反馈，请联系：<a href="mailto:jeff68@163.com" class="text-blue-500 hover:underline">jeff68@163.com</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1980号文 费率表 (单位：万元)
+        // 格式：[上限(万元), 货物费率%, 服务费率%, 工程费率%]
+        // 最后一个区间上限设为无穷大
+        const rateTable = [
+            { limit: 100, rates: { goods: 1.5, service: 1.5, engineering: 1.0 } },
+            { limit: 500, rates: { goods: 1.1, service: 0.8, engineering: 0.7 } },
+            { limit: 1000, rates: { goods: 0.8, service: 0.45, engineering: 0.55 } },
+            { limit: 5000, rates: { goods: 0.5, service: 0.25, engineering: 0.35 } },
+            { limit: 10000, rates: { goods: 0.25, service: 0.1, engineering: 0.2 } },
+            { limit: 100000, rates: { goods: 0.05, service: 0.05, engineering: 0.05 } },
+            { limit: Infinity, rates: { goods: 0.01, service: 0.01, engineering: 0.01 } }
+        ];
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' }).format(num);
+        }
+
+        function formatWan(num) {
+            return (num / 10000).toFixed(4) + " 万";
+        }
+
+        function toggleDetails() {
+            const panel = document.getElementById('details-panel');
+            const arrow = document.getElementById('arrow-icon');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                arrow.classList.add('rotate-180');
+            } else {
+                panel.classList.add('hidden');
+                arrow.classList.remove('rotate-180');
+            }
+        }
+
+        function calculate() {
+            // 获取输入
+            const amountInput = document.getElementById('amount').value;
+            const discountInput = document.getElementById('discount').value;
+            
+            // 数据校验与UI状态切换
+            if (!amountInput || amountInput <= 0) {
+                document.getElementById('result-area').classList.add('hidden');
+                document.getElementById('empty-state').classList.remove('hidden');
+                document.getElementById('amount-hint').textContent = "";
+                return;
+            } else {
+                document.getElementById('result-area').classList.remove('hidden');
+                document.getElementById('empty-state').classList.add('hidden');
+                // 显示金额大写或万元提示
+                document.getElementById('amount-hint').textContent = `当前输入：${(amountInput/10000).toFixed(4)} 万元`;
+            }
+
+            const amount = parseFloat(amountInput); // 元
+            const amountWan = amount / 10000; // 转换为万元用于计算
+            const discount = parseFloat(discountInput) || 100;
+            const type = document.querySelector('input[name="type"]:checked').value;
+
+            let totalFeeWan = 0; // 总费用（万元）
+            let prevLimit = 0;
+            let detailsHtml = "";
+
+            // 差额定率累进计算核心逻辑
+            for (let i = 0; i < rateTable.length; i++) {
+                const tier = rateTable[i];
+                const currentLimit = tier.limit;
+                const rate = tier.rates[type];
+
+                // 计算当前区间的金额跨度
+                let rangeAmount = 0;
+
+                if (amountWan > prevLimit) {
+                    if (amountWan >= currentLimit) {
+                        // 填满当前区间
+                        rangeAmount = currentLimit - prevLimit;
+                    } else {
+                        // 在当前区间结束
+                        rangeAmount = amountWan - prevLimit;
+                    }
+                }
+
+                if (rangeAmount > 0) {
+                    // 当前分段的费用 (万元)
+                    const segmentFee = rangeAmount * (rate / 100); 
+                    totalFeeWan += segmentFee;
+
+                    // 生成详情行
+                    // 区间描述
+                    let rangeDesc = "";
+                    if (currentLimit === Infinity) {
+                        rangeDesc = `> ${prevLimit}万`;
+                    } else if (prevLimit === 0) {
+                        rangeDesc = `< ${currentLimit}万`;
+                    } else {
+                        rangeDesc = `${prevLimit}-${currentLimit}万`;
+                    }
+
+                    detailsHtml += `
+                        <tr class="border-b border-gray-100 last:border-0">
+                            <td class="py-1 text-gray-500">${rangeDesc}</td>
+                            <td class="py-1 text-blue-500">${rate}%</td>
+                            <td class="py-1 text-right font-mono">${(segmentFee * 10000).toFixed(2)}</td>
+                        </tr>
+                    `;
+                } else {
+                    // 金额已计算完毕
+                    break;
+                }
+
+                prevLimit = currentLimit;
+            }
+
+            // 计算结果
+            const baseFee = totalFeeWan * 10000;
+            const finalFee = baseFee * (discount / 100);
+
+            // 更新UI
+            document.getElementById('base-fee').textContent = formatCurrency(baseFee);
+            document.getElementById('final-fee').textContent = formatCurrency(finalFee);
+            document.getElementById('details-table-body').innerHTML = detailsHtml;
+        }
+    </script>
+</body>
+</html>
